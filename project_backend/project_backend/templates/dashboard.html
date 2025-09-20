@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Classroom Air Quality Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 0; }
+    header { background-color: #0077b6; color: white; padding: 1rem; text-align: center; }
+    .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; padding: 2rem; }
+    .card { background-color: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); text-align: center; transition: background-color 0.3s ease; }
+    .card h3 { margin-top: 0; }
+    .value { font-size: 2rem; font-weight: bold; margin-top: 0.5rem; }
+    .green { background-color: #49d460; }
+    .yellow { background-color: #dbb948; }
+    .red { background-color: #b42e39; }
+    canvas { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Classroom Air Quality Dashboard</h1>
+  </header>
+
+  <div class="dashboard">
+    <div id="card-mq135" class="card">
+      <h3>Air Pollutants (MQ-135)</h3>
+      <div id="mq135" class="value">-- ppm</div>
+    </div>
+    <div id="card-temp" class="card">
+      <h3>Temperature</h3>
+      <div id="temp" class="value">-- °C</div>
+    </div>
+    <div id="card-hum" class="card">
+      <h3>Humidity</h3>
+      <div id="hum" class="value">-- %</div>
+    </div>
+  </div>
+
+  <div style="padding: 2rem">
+    <h2>Air Quality Trend (Air Pollutants - MQ-135)</h2>
+    <canvas id="airChart" width="600" height="300"></canvas>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('airChart').getContext('2d');
+    const airChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Air Pollutants (ppm)',
+          data: [],
+          borderColor: '#0077b6',
+          backgroundColor: 'rgba(0,119,182,0.2)',
+          fill: true,
+          tension: 0.4
+        }]
+      },
+      options: {
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+
+    function setCardColor(value, cardId, thresholds) {
+      const card = document.getElementById(cardId);
+      card.classList.remove("green", "yellow", "red");
+
+      if (value < thresholds.green) {
+        card.classList.add("green");
+      } else if (value < thresholds.red) {
+        card.classList.add("yellow");
+      } else {
+        card.classList.add("red");
+      }
+    }
+
+    async function updateDashboard() {
+      try {
+        const res = await fetch('/api/sensor-data');
+        const data = await res.json();
+
+        let latest;
+
+        if (Array.isArray(data)) {
+          if (data.length === 0) {
+            console.warn('No sensor data');
+            return;
+          }
+          latest = data[data.length - 1];
+        } else if (typeof data === 'object' && data !== null) {
+          latest = data;
+        } else {
+          console.warn('Invalid data format:', data);
+          return;
+        }
+
+        const mq135 = latest.mq135 ?? '--';
+        const temperature = latest.temperature ?? '--';
+        const humidity = latest.humidity ?? '--';
+
+        document.getElementById('mq135').textContent = mq135 + ' ppm';
+        document.getElementById('temp').textContent = temperature + ' °C';
+        document.getElementById('hum').textContent = humidity + ' %';
+
+        // Update chart
+        if (Array.isArray(data)) {
+          airChart.data.labels = data.map(entry => new Date(entry.timestamp).toLocaleTimeString());
+          airChart.data.datasets[0].data = data.map(entry => entry.mq135 ?? 0);
+        } else {
+          airChart.data.labels.push(new Date(latest.timestamp).toLocaleTimeString());
+          airChart.data.datasets[0].data.push(latest.mq135 ?? 0);
+          if (airChart.data.labels.length > 50) {
+            airChart.data.labels.shift();
+            airChart.data.datasets[0].data.shift();
+          }
+        }
+
+        airChart.update();
+
+        if (typeof mq135 === 'number') setCardColor(mq135, "card-mq135", { green: 300, red: 1000 });
+        if (typeof temperature === 'number') setCardColor(temperature, "card-temp", { green: 25, red: 35 });
+        if (typeof humidity === 'number') setCardColor(humidity, "card-hum", { green: 50, red: 75 });
+
+      } catch (err) {
+        console.error('Failed to fetch sensor data:', err);
+      }
+    }
+
+    updateDashboard();
+    setInterval(updateDashboard, 5000);
+  </script>
+</body>
+</html>
