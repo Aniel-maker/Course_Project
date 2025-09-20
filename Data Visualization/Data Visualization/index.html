@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airflow Heatmap</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>Airflow Heatmaps</h1>
+
+  <div class="heatmap-container">
+    <div class="heatmap-block">
+      <canvas id="tempCanvas" width="300" height="300"></canvas>
+      <p>Temperature</p>
+    </div>
+    <div class="heatmap-block">
+      <canvas id="humidityCanvas" width="300" height="300"></canvas>
+      <p>Humidity</p>
+    </div>
+    <div class="heatmap-block">
+      <canvas id="co2Canvas" width="300" height="300"></canvas>
+      <p>CO₂</p>
+    </div>
+    <div class="heatmap-block">
+      <canvas id="pmCanvas" width="300" height="300"></canvas>
+      <p>PM2.5</p>
+    </div>
+  </div>
+
+  <div class="legend">
+    <h3>Legend</h3>
+    <div><span class="box good"></span> Good</div>
+    <div><span class="box moderate"></span> Moderate</div>
+    <div><span class="box bad"></span> Bad</div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
